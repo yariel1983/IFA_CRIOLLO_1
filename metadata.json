@@ -1,0 +1,6 @@
+{
+  "name": "Ifá Criollo",
+  "description": "Aplicación de lectura y consulta de documentos de Ifá criollo afrocubano con los 256 Odus, tratados tradicionales y buscador interactivo mediante ékuele de 8 conchas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

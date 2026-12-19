@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Ifá Criollo — Ékuele interactivo y tratados</title>
+    <meta
+      name="description"
+      content="Aplicación de lectura y consulta de documentos de Ifá criollo afrocubano con los 256 Odus, tratados tradicionales y buscador interactivo mediante ékuele de 8 conchas."
+    />
+    <meta property="og:title" content="Ifá Criollo — Ékuele interactivo y tratados" />
+    <meta
+      property="og:description"
+      content="Lee documentos de Ifá criollo afrocubano y consulta los 256 Odus mediante un ékuele interactivo de ocho conchas paralelas."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..500&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      try {
+        if (localStorage.getItem('ifa_criollo_theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="bg-[#F6F4EF] text-[#191815] dark:bg-[#12110F] dark:text-[#F0ECE4] antialiased selection:bg-[#1E4D36]/20 dark:selection:bg-[#6BB58D]/25">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
