@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bookmark, BookOpen, LayoutGrid, Moon, Sun } from 'lucide-react';
+import { Bookmark, BookOpen, LayoutGrid, Moon, ScrollText, Sun } from 'lucide-react';
 import {
   ActiveTab,
   AppPreferences,
@@ -30,6 +30,7 @@ import {
 } from './utils/storage';
 import { EkueleWorkspace } from './components/EkueleWorkspace';
 import { OduCatalog } from './components/OduCatalog';
+import { PatakisSearchAndFilter } from './components/PatakisSearchAndFilter';
 import { TreatiseLibrary } from './components/TreatiseLibrary';
 import { LibretaView } from './components/LibretaView';
 import { OduReader } from './components/OduReader';
@@ -439,6 +440,7 @@ export default function App() {
   const navItems: { id: ActiveTab; label: string; mobileLabel: string }[] = [
     { id: 'ekuele', label: 'Ékuele', mobileLabel: 'Ékuele' },
     { id: 'odus', label: '256 Odus', mobileLabel: 'Odus' },
+    { id: 'patakis', label: 'Patakís', mobileLabel: 'Patakís' },
     { id: 'tratados', label: 'Tratados', mobileLabel: 'Tratados' },
     { id: 'libreta', label: 'Mi Libreta', mobileLabel: 'Libreta' },
   ];
@@ -546,6 +548,10 @@ export default function App() {
           />
         ) : null}
 
+        {activeTab === 'patakis' ? (
+          <PatakisSearchAndFilter onOpenOdu={(id) => setActiveOduId(id)} />
+        ) : null}
+
         {activeTab === 'tratados' ? (
           <TreatiseLibrary
             docs={TREATISE_DOCS}
@@ -577,8 +583,8 @@ export default function App() {
       <footer className="hidden lg:block border-t border-line bg-canvas">
         <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4 text-xs text-muted">
           <p>
-            Ifá Criollo · Archivo de lectura y estudio afrocubano. Sus apuntes y documentos se
-            guardan únicamente en este dispositivo.
+            Ifá Criollo · Base oficial de 256 Odus (ifa_criollo_odu_256.json). Sus apuntes y
+            documentos se guardan únicamente en este dispositivo.
           </p>
           <button
             type="button"
@@ -605,7 +611,7 @@ export default function App() {
         aria-label="Navegación móvil"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-line pb-safe"
       >
-        <div className="grid grid-cols-4 h-[60px] items-center">
+        <div className="grid grid-cols-5 h-[60px] items-center">
           {navItems.map((item) => {
             const active = activeTab === item.id;
             return (
@@ -621,6 +627,9 @@ export default function App() {
                 {item.id === 'ekuele' ? <EkueleTabIcon active={active} /> : null}
                 {item.id === 'odus' ? (
                   <LayoutGrid className="w-[20px] h-[20px]" strokeWidth={active ? 2.1 : 1.6} aria-hidden="true" />
+                ) : null}
+                {item.id === 'patakis' ? (
+                  <ScrollText className="w-[20px] h-[20px]" strokeWidth={active ? 2.1 : 1.6} aria-hidden="true" />
                 ) : null}
                 {item.id === 'tratados' ? (
                   <BookOpen className="w-[20px] h-[20px]" strokeWidth={active ? 2.1 : 1.6} aria-hidden="true" />

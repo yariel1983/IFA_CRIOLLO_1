@@ -6,7 +6,7 @@ export type LegBits = [ShellState, ShellState, ShellState, ShellState];
 
 export type NotationMode = 'criollo' | 'clasico';
 
-export type ActiveTab = 'ekuele' | 'odus' | 'tratados' | 'libreta';
+export type ActiveTab = 'ekuele' | 'odus' | 'patakis' | 'tratados' | 'libreta';
 
 export type FontScale = 'sm' | 'md' | 'lg';
 
