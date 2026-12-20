@@ -6,7 +6,19 @@ export type LegBits = [ShellState, ShellState, ShellState, ShellState];
 
 export type NotationMode = 'criollo' | 'clasico';
 
-export type ActiveTab = 'ekuele' | 'odus' | 'patakis' | 'tratados' | 'libreta';
+export type ActiveTab =
+  | 'ekuele'
+  | 'odus'
+  | 'patakis'
+  | 'materiales'
+  | 'tratados'
+  | 'drive'
+  | 'comunidad'
+  | 'membresias'
+  | 'libreta'
+  | 'perfil'
+  | 'admin'
+  | 'legal';
 
 export type FontScale = 'sm' | 'md' | 'lg';
 
@@ -126,3 +138,109 @@ export interface AppPreferences {
   soundEnabled: boolean;
   fontScale: FontScale;
 }
+
+export type UserRole = 'general' | 'estudiante' | 'awo' | 'consultor' | 'admin';
+
+export type MembershipTier = 'free' | 'pro' | 'lifetime';
+
+export type PaymentMethod = 'tarjeta' | 'paypal' | 'zelle' | 'transferencia';
+
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: UserRole;
+  ifaName: string;
+  ifaSign: string;
+  yearsInIfa: number;
+  photoUrl: string;
+  membershipTier: MembershipTier;
+  isInitiated: boolean;
+  consultationPrice: number;
+  suspended: boolean;
+  termsAccepted: boolean;
+}
+
+export interface PublicProfile {
+  uid: string;
+  displayName: string;
+  role: UserRole;
+  ifaName: string;
+  ifaSign: string;
+  yearsInIfa: number;
+  consultationPrice: number;
+  bio: string;
+  photoUrl: string;
+  isInitiated: boolean;
+  isPublic: boolean;
+}
+
+export type MaterialCategory =
+  | 'Libro de Ifá'
+  | 'Tratado de Ifá'
+  | 'Tratado de Orisha'
+  | 'Mate de Odu'
+  | 'Patakí'
+  | 'Suyere'
+  | 'Rezo'
+  | 'Refrán'
+  | 'Ebbó'
+  | 'Documento PDF'
+  | 'Audio'
+  | 'Imagen'
+  | 'Otro';
+
+export interface MaterialItem {
+  id: string;
+  ownerId: string;
+  authorName: string;
+  title: string;
+  category: MaterialCategory;
+  oduSign: string;
+  description: string;
+  tags: string[];
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  storageUrl: string;
+  inlineText: string;
+  visibility: 'public' | 'initiated' | 'private';
+  createdAt?: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorIfaSign: string;
+  authorRole: string;
+  kind: 'pregunta' | 'debate' | 'aporte';
+  title: string;
+  body: string;
+  oduTag: string;
+  status: 'active' | 'hidden';
+  createdAt?: string;
+}
+
+export interface CommunityReply {
+  id: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  authorIfaSign: string;
+  body: string;
+  createdAt?: string;
+}
+
+export interface MembershipOrder {
+  id: string;
+  userId: string;
+  planId: MembershipTier;
+  amountUsd: number;
+  paymentMethod: PaymentMethod;
+  status: 'pending_review' | 'approved' | 'rejected';
+  referenceNote: string;
+  finalSalesAccepted: boolean;
+  createdAt?: string;
+}
+

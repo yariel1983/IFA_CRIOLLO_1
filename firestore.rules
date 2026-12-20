@@ -1,0 +1,362 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global hardened helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'pcprogrammer4all@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 600 && (
+        url == '' || url.matches('^https://.*')
+      );
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidRole(role) {
+      return role in ['general', 'estudiante', 'awo', 'consultor', 'admin'];
+    }
+
+    function isValidSelfRole(role) {
+      return role in ['general', 'estudiante', 'awo', 'consultor'];
+    }
+
+    function isValidTier(tier) {
+      return tier in ['free', 'pro', 'lifetime'];
+    }
+
+    function isValidMaterialCategory(cat) {
+      return cat in [
+        'Libro de Ifá',
+        'Tratado de Ifá',
+        'Tratado de Orisha',
+        'Mate de Odu',
+        'Patakí',
+        'Suyere',
+        'Rezo',
+        'Refrán',
+        'Ebbó',
+        'Documento PDF',
+        'Audio',
+        'Imagen',
+        'Otro'
+      ];
+    }
+
+    function isValidTags(tags) {
+      return tags is list && tags.size() <= 10 && (
+        tags.size() == 0 || (tags[0] is string && tags[0].size() <= 40)
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return isValidId(data.uid) &&
+        isValidString(data.email, 3, 160) &&
+        isValidString(data.displayName, 2, 100) &&
+        isValidRole(data.role) &&
+        isValidString(data.ifaName, 0, 100) &&
+        isValidString(data.ifaSign, 0, 80) &&
+        (data.yearsInIfa is number && data.yearsInIfa >= 0 && data.yearsInIfa <= 100) &&
+        isSafeUrl(data.photoUrl) &&
+        isValidTier(data.membershipTier) &&
+        data.isInitiated is bool &&
+        (data.consultationPrice is number && data.consultationPrice >= 0 && data.consultationPrice <= 5000) &&
+        data.suspended is bool &&
+        data.termsAccepted is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPublicProfile(data) {
+      return isValidId(data.uid) &&
+        isValidString(data.displayName, 2, 100) &&
+        isValidRole(data.role) &&
+        isValidString(data.ifaName, 0, 100) &&
+        isValidString(data.ifaSign, 0, 80) &&
+        (data.yearsInIfa is number && data.yearsInIfa >= 0 && data.yearsInIfa <= 100) &&
+        (data.consultationPrice is number && data.consultationPrice >= 0 && data.consultationPrice <= 5000) &&
+        isValidString(data.bio, 0, 360) &&
+        isSafeUrl(data.photoUrl) &&
+        data.isInitiated is bool &&
+        data.isPublic is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return isValidId(data.ownerId) &&
+        isValidString(data.authorName, 1, 100) &&
+        isValidString(data.title, 2, 140) &&
+        isValidMaterialCategory(data.category) &&
+        isValidString(data.oduSign, 0, 80) &&
+        isValidString(data.description, 0, 1200) &&
+        isValidTags(data.tags) &&
+        isValidString(data.fileName, 0, 180) &&
+        (data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 26214400) &&
+        isValidString(data.fileType, 0, 120) &&
+        isSafeUrl(data.storageUrl) &&
+        isValidString(data.inlineText, 0, 100000) &&
+        (data.visibility in ['public', 'initiated', 'private']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityPost(data) {
+      return isValidId(data.authorId) &&
+        isValidString(data.authorName, 1, 100) &&
+        isValidString(data.authorIfaSign, 0, 80) &&
+        isValidString(data.authorRole, 0, 40) &&
+        (data.kind in ['pregunta', 'debate', 'aporte']) &&
+        isValidString(data.title, 3, 160) &&
+        isValidString(data.body, 3, 4000) &&
+        isValidString(data.oduTag, 0, 80) &&
+        (data.status in ['active', 'hidden']) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityReply(data) {
+      return isValidId(data.postId) &&
+        isValidId(data.authorId) &&
+        isValidString(data.authorName, 1, 100) &&
+        isValidString(data.authorIfaSign, 0, 80) &&
+        isValidString(data.body, 2, 2000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMembershipOrder(data) {
+      return isValidId(data.userId) &&
+        (data.planId in ['free', 'pro', 'lifetime']) &&
+        (data.amountUsd is number && data.amountUsd >= 0 && data.amountUsd <= 1000) &&
+        (data.paymentMethod in ['tarjeta', 'paypal', 'zelle', 'transferencia']) &&
+        (data.status in ['pending_review', 'approved', 'rejected']) &&
+        isValidString(data.referenceNote, 0, 300) &&
+        data.finalSalesAccepted == true &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: admins (read-only from client) ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    // --- Collection: users (PII strictly isolated to owner or admin) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'ifaName', 'ifaSign', 'yearsInIfa', 'photoUrl', 'membershipTier', 'isInitiated', 'consultationPrice', 'suspended', 'termsAccepted', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'ifaName', 'ifaSign', 'yearsInIfa', 'photoUrl', 'membershipTier', 'isInitiated', 'consultationPrice', 'suspended', 'termsAccepted', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().termsAccepted == true &&
+        incoming().suspended == false &&
+        incoming().membershipTier == 'free' &&
+        isValidSelfRole(incoming().role) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            existing().suspended == false &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'ifaName', 'ifaSign', 'yearsInIfa', 'photoUrl', 'isInitiated', 'consultationPrice', 'updatedAt']) &&
+            isValidSelfRole(incoming().role) &&
+            incoming().membershipTier == existing().membershipTier &&
+            incoming().suspended == existing().suspended
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // --- Collection: public_profiles (PII-free directory) ---
+    match /public_profiles/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if resource.data.isPublic == true || isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        (isOwner(userId) || isAdmin()) &&
+        incoming().keys().hasAll(['uid', 'displayName', 'role', 'ifaName', 'ifaSign', 'yearsInIfa', 'consultationPrice', 'bio', 'photoUrl', 'isInitiated', 'isPublic', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'displayName', 'role', 'ifaName', 'ifaSign', 'yearsInIfa', 'consultationPrice', 'bio', 'photoUrl', 'isInitiated', 'isPublic', 'updatedAt']) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().uid == userId &&
+        (isAdmin() || isValidSelfRole(incoming().role)) &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidPublicProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(userId) &&
+            isValidSelfRole(incoming().role) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'ifaName', 'ifaSign', 'yearsInIfa', 'consultationPrice', 'bio', 'photoUrl', 'isInitiated', 'isPublic', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: materials (Libros, Tratados, Mates de Odu, etc.) ---
+    match /materials/{materialId} {
+      allow get: if isValidId(materialId) && (
+        existing().visibility == 'public' ||
+        (isSignedIn() && existing().ownerId == request.auth.uid) ||
+        (isSignedIn() && existing().visibility == 'initiated') ||
+        isAdmin()
+      );
+
+      allow list: if resource.data.visibility == 'public' ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        (isSignedIn() && resource.data.visibility == 'initiated') ||
+        isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(materialId) &&
+        incoming().keys().hasAll(['ownerId', 'authorName', 'title', 'category', 'oduSign', 'description', 'tags', 'fileName', 'fileSize', 'fileType', 'storageUrl', 'inlineText', 'visibility', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'authorName', 'title', 'category', 'oduSign', 'description', 'tags', 'fileName', 'fileSize', 'fileType', 'storageUrl', 'inlineText', 'visibility', 'createdAt', 'updatedAt']) &&
+        isValidMaterial(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(materialId) &&
+        isValidMaterial(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().ownerId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'oduSign', 'description', 'tags', 'visibility', 'inlineText', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(materialId) && (isOwner(existing().ownerId) || isAdmin());
+    }
+
+    // --- Collection: community_posts (Q&A entre Babalawos) ---
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId) && (existing().status == 'active' || isOwner(existing().authorId) || isAdmin());
+      allow list: if resource.data.status == 'active' || (isSignedIn() && resource.data.authorId == request.auth.uid) || isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(postId) &&
+        incoming().keys().hasAll(['authorId', 'authorName', 'authorIfaSign', 'authorRole', 'kind', 'title', 'body', 'oduTag', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['authorId', 'authorName', 'authorIfaSign', 'authorRole', 'kind', 'title', 'body', 'oduTag', 'status', 'createdAt', 'updatedAt']) &&
+        isValidCommunityPost(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(postId) &&
+        isValidCommunityPost(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwner(existing().authorId) &&
+            existing().status == 'active' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'oduTag', 'kind', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(postId) && (isOwner(existing().authorId) || isAdmin());
+
+      // --- Subcollection: replies (Master Gate checks parent exists & active) ---
+      match /replies/{replyId} {
+        allow get: if isValidId(postId) && isValidId(replyId) && exists(/databases/$(database)/documents/community_posts/$(postId));
+        allow list: if isValidId(postId) && resource.data.postId == postId;
+
+        allow create: if isSignedIn() &&
+          isValidId(postId) &&
+          isValidId(replyId) &&
+          incoming().keys().hasAll(['postId', 'authorId', 'authorName', 'authorIfaSign', 'body', 'createdAt']) &&
+          incoming().keys().hasOnly(['postId', 'authorId', 'authorName', 'authorIfaSign', 'body', 'createdAt']) &&
+          isValidCommunityReply(incoming()) &&
+          incoming().postId == postId &&
+          incoming().authorId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          get(/databases/$(database)/documents/community_posts/$(postId)).data.status == 'active';
+
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(replyId) && (isOwner(existing().authorId) || isAdmin());
+      }
+    }
+
+    // --- Collection: membership_orders (solicitudes de pago sin datos sensibles) ---
+    match /membership_orders/{orderId} {
+      allow get: if isValidId(orderId) && (isOwner(existing().userId) || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+
+      allow create: if isSignedIn() &&
+        isValidId(orderId) &&
+        incoming().keys().hasAll(['userId', 'planId', 'amountUsd', 'paymentMethod', 'status', 'referenceNote', 'finalSalesAccepted', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'planId', 'amountUsd', 'paymentMethod', 'status', 'referenceNote', 'finalSalesAccepted', 'createdAt', 'updatedAt']) &&
+        isValidMembershipOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'pending_review' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(orderId) &&
+        isAdmin() &&
+        isValidMembershipOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'referenceNote', 'updatedAt']);
+
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+  }
+}

@@ -19,29 +19,70 @@
 }
 
 :root {
-  --bg-canvas: #F6F4EF;
-  --bg-surface: #FFFFFF;
-  --bg-recessed: #EDE9DF;
-  --text-ink: #191815;
-  --text-muted: #585247;
-  --border-line: #DBD4C6;
-  --accent-orula: #1E4D36;
-  --accent-orula-hover: #163B29;
-  --accent-orula-ink: #1A4630;
-  --accent-brass: #7A5A1A;
+  --bg-canvas: #FFF9E6;
+  --bg-surface: rgba(255, 252, 238, 0.78);
+  --bg-recessed: #F1F7A8;
+  --text-ink: #2B4D27;
+  --text-muted: #1A6F5D;
+  --border-line: rgba(46, 125, 50, 0.22);
+  --accent-orula: #2E7D32;
+  --accent-orula-hover: #1A6F5D;
+  --accent-orula-ink: #1A6F5D;
+  --accent-brass: #B8860B;
+  --ifa-yellow: #FFD84D;
+  --ifa-yellow-bright: #FFE600;
+  --ifa-green-bright: #49D17A;
+  --glass-bg: rgba(255, 249, 230, 0.58);
+  --glass-nav-bg: rgba(46, 125, 50, 0.82);
+  --glass-border: 1px solid rgba(255, 255, 255, 0.52);
+  --glass-shadow: 0 8px 32px rgba(43, 77, 39, 0.14);
 }
 
 .dark {
-  --bg-canvas: #12110F;
-  --bg-surface: #1B1916;
-  --bg-recessed: #24211C;
-  --text-ink: #F0ECE4;
-  --text-muted: #B2AA9B;
-  --border-line: #302C25;
-  --accent-orula: #2B6B4A;
-  --accent-orula-hover: #337D57;
-  --accent-orula-ink: #7AC49C;
-  --accent-brass: #D4A94E;
+  --bg-canvas: #0E2316;
+  --bg-surface: rgba(18, 46, 30, 0.78);
+  --bg-recessed: rgba(26, 62, 40, 0.85);
+  --text-ink: #FFF9E6;
+  --text-muted: #C6D9B6;
+  --border-line: rgba(255, 216, 77, 0.24);
+  --accent-orula: #2E7D32;
+  --accent-orula-hover: #3B9640;
+  --accent-orula-ink: #FFD84D;
+  --accent-brass: #FFD84D;
+  --glass-bg: rgba(18, 46, 30, 0.68);
+  --glass-nav-bg: rgba(20, 56, 34, 0.88);
+  --glass-border: 1px solid rgba(255, 216, 77, 0.24);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.34);
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  border: var(--glass-border);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--glass-shadow);
+  border-radius: 22px;
+}
+
+.glass-nav {
+  background: var(--glass-nav-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.ifa-app-bg {
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255, 216, 77, 0.35), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(73, 209, 122, 0.24), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(241, 247, 168, 0.45), transparent 45%);
+}
+
+.dark .ifa-app-bg {
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(255, 216, 77, 0.12), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(73, 209, 122, 0.12), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(26, 111, 93, 0.22), transparent 45%);
 }
 
 html {

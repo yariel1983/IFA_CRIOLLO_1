@@ -1,0 +1,8 @@
+{
+  "appName": "Ifá Reo Adashe",
+  "version": "2026.12",
+  "admobBannersEnabled": true,
+  "admobEnvironment": "test",
+  "admobTestBannerUnitId": "ca-app-pub-3940256099942544/6300978111",
+  "admobTestInterstitialUnitId": "ca-app-pub-3940256099942544/1033173712"
+}

@@ -1,0 +1,163 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado del usuario registrado en Ifá Reo Adashe (contiene correo y estado de cuenta).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["general", "estudiante", "awo", "consultor", "admin"] },
+        "ifaName": { "type": "string", "maxLength": 100 },
+        "ifaSign": { "type": "string", "maxLength": 80 },
+        "yearsInIfa": { "type": "number" },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "membershipTier": { "type": "string", "enum": ["free", "pro", "lifetime"] },
+        "isInitiated": { "type": "boolean" },
+        "consultationPrice": { "type": "number" },
+        "suspended": { "type": "boolean" },
+        "termsAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "membershipTier", "isInitiated", "suspended", "termsAccepted", "createdAt", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Ficha pública sin PII para el directorio de babalawos y consultores.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["general", "estudiante", "awo", "consultor", "admin"] },
+        "ifaName": { "type": "string", "maxLength": 100 },
+        "ifaSign": { "type": "string", "maxLength": 80 },
+        "yearsInIfa": { "type": "number" },
+        "consultationPrice": { "type": "number" },
+        "bio": { "type": "string", "maxLength": 360 },
+        "photoUrl": { "type": "string", "maxLength": 500 },
+        "isInitiated": { "type": "boolean" },
+        "isPublic": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "isInitiated", "isPublic", "updatedAt"]
+    },
+    "Material": {
+      "title": "Material",
+      "description": "Libros de Ifá, tratados de Ifá u Orisha, mates de Odu, patakís, rezos, suyeres y archivos de estudio.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Libro de Ifá",
+            "Tratado de Ifá",
+            "Tratado de Orisha",
+            "Mate de Odu",
+            "Patakí",
+            "Suyere",
+            "Rezo",
+            "Refrán",
+            "Ebbó",
+            "Documento PDF",
+            "Audio",
+            "Imagen",
+            "Otro"
+          ]
+        },
+        "oduSign": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "tags": { "type": "array", "description": "Hasta 10 etiquetas breves" },
+        "fileName": { "type": "string", "maxLength": 180 },
+        "fileSize": { "type": "number" },
+        "fileType": { "type": "string", "maxLength": 120 },
+        "storageUrl": { "type": "string", "maxLength": 600 },
+        "inlineText": { "type": "string", "maxLength": 100000 },
+        "visibility": { "type": "string", "enum": ["public", "initiated", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "authorName", "title", "category", "oduSign", "description", "tags", "visibility", "createdAt", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Publicaciones y preguntas (Q&A) entre babalawos y estudiantes.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorIfaSign": { "type": "string", "maxLength": 80 },
+        "authorRole": { "type": "string", "maxLength": 40 },
+        "kind": { "type": "string", "enum": ["pregunta", "debate", "aporte"] },
+        "title": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 3, "maxLength": 4000 },
+        "oduTag": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "hidden"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "kind", "title", "body", "status", "createdAt", "updatedAt"]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Respuestas a publicaciones de la comunidad Q&A.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "authorIfaSign": { "type": "string", "maxLength": 80 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "body", "createdAt"]
+    },
+    "MembershipOrder": {
+      "title": "MembershipOrder",
+      "description": "Solicitudes de suscripción/pago (sin almacenar números de tarjeta ni CVV).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planId": { "type": "string", "enum": ["free", "pro", "lifetime"] },
+        "amountUsd": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["tarjeta", "paypal", "zelle", "transferencia"] },
+        "status": { "type": "string", "enum": ["pending_review", "approved", "rejected"] },
+        "referenceNote": { "type": "string", "maxLength": 300 },
+        "finalSalesAccepted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "planId", "amountUsd", "paymentMethod", "status", "finalSalesAccepted", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfiles privados de usuario protegidos por propiedad/admin."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Directorio público de babalawos y consultores sin datos personales privados."
+    },
+    "/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/Material" },
+      "description": "Biblioteca de libros de Ifá, tratados de Ifá/Orisha, mates de Odu y archivos subidos."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Publicaciones y Q&A de la comunidad de babalawos."
+    },
+    "/community_posts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityReply" },
+      "description": "Respuestas en hilos de comunidad."
+    },
+    "/membership_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MembershipOrder" },
+      "description": "Solicitudes de membresía y método de pago (solo propietario y administrador)."
+    }
+  }
+}

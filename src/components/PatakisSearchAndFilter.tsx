@@ -9,6 +9,7 @@ import {
   OfficialPatakiItem,
 } from '../utils/officialDb';
 import { getOduByPair } from '../data/oduIndex';
+import { AudioReadButton } from './AudioReadButton';
 
 export interface PatakiSearchItem {
   id: string;
@@ -345,9 +346,18 @@ export function PatakisSearchAndFilter({
               {loadingFull ? (
                 <p className="text-sm text-[#D8CBB0]">Cargando relato completo…</p>
               ) : (
-                <div className="text-[15.5px] leading-[1.78] whitespace-pre-line text-[#EFE6CF]/95">
-                  {fullContent}
-                </div>
+                <>
+                  <div className="flex justify-end">
+                    <AudioReadButton
+                      text={`${activeItem.title}. ${activeItem.refran ? activeItem.refran + '. ' : ''}${fullContent}`}
+                      label="Escuchar patakí"
+                      compact
+                    />
+                  </div>
+                  <div className="text-[15.5px] leading-[1.78] whitespace-pre-line text-[#EFE6CF]/95">
+                    {fullContent}
+                  </div>
+                </>
               )}
             </div>
 

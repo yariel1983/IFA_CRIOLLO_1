@@ -85,7 +85,7 @@ export function LibretaView({
 
   const handleExportBackup = () => {
     const payload = {
-      app: 'Ifá Criollo',
+      app: 'Ifá Reo Adashe',
       exportedAt: new Date().toISOString(),
       bookmarkedOduIds,
       bookmarkedDocIds,
@@ -97,7 +97,7 @@ export function LibretaView({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `libreta-ifa-criollo-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `libreta-ifa-reo-adashe-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
