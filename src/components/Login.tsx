@@ -39,9 +39,13 @@ export function Login({ onSuccess, onSwitchToRegister, onOpenLegal }: LoginProps
       onSuccess();
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
-      if (code === 'auth/operation-not-allowed') {
+      console.error('Login error:', code || err);
+      if (
+        code === 'auth/operation-not-allowed' ||
+        code === 'auth/configuration-not-found'
+      ) {
         setError(
-          'El inicio con correo y contraseña aún no está habilitado en Firebase Console. Use Google o actívelo en Authentication → Sign-in method.'
+          'El inicio con correo y contraseña aún no está habilitado en Firebase Console (Authentication → Sign-in method → Email/Password). Use Google mientras tanto.'
         );
       } else if (
         code === 'auth/invalid-credential' ||
@@ -49,8 +53,25 @@ export function Login({ onSuccess, onSwitchToRegister, onOpenLegal }: LoginProps
         code === 'auth/wrong-password'
       ) {
         setError('Correo o contraseña incorrectos.');
+      } else if (code === 'auth/invalid-email') {
+        setError('El formato del correo electrónico no es válido.');
+      } else if (code === 'auth/network-request-failed') {
+        setError('No se pudo conectar con Firebase Auth. Revisa tu conexión e intenta nuevamente.');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Demasiados intentos seguidos. Espera un minuto y vuelve a intentar.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError('Este dominio aún no está autorizado en Firebase Authentication (Settings → Authorized domains).');
+      } else if (
+        code.includes('api-key-not-valid') ||
+        code.includes('api-key-not-found')
+      ) {
+        setError(
+          'La clave API de Firebase del proyecto está deshabilitada o no existe en Google Cloud Console (API Key not found).'
+        );
       } else {
-        setError('No se pudo iniciar sesión. Verifique sus datos e intente nuevamente.');
+        setError(
+          `No se pudo iniciar sesión${code ? ` (${code})` : ''}. Verifique sus datos e intente nuevamente.`
+        );
       }
     } finally {
       setLoading(false);
@@ -66,8 +87,22 @@ export function Login({ onSuccess, onSwitchToRegister, onOpenLegal }: LoginProps
       onSuccess();
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
-      if (code !== 'auth/popup-closed-by-user') {
-        setError('No se pudo completar el inicio con Google. Intente de nuevo.');
+      console.error('Google login error:', code || err);
+      if (code === 'auth/popup-blocked') {
+        setError('El navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError('Este dominio no está autorizado en Firebase Authentication para iniciar con Google.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setError('El proveedor Google no está habilitado en Firebase Authentication.');
+      } else if (
+        code.includes('api-key-not-valid') ||
+        code.includes('api-key-not-found')
+      ) {
+        setError(
+          'La clave API de Firebase del proyecto está deshabilitada o no existe en Google Cloud Console (API Key not found).'
+        );
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setError(`No se pudo completar el inicio con Google${code ? ` (${code})` : ''}.`);
       }
     } finally {
       setGoogleLoading(false);

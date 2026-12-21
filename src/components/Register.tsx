@@ -77,16 +77,39 @@ export function Register({ onSuccess, onSwitchToLogin, onOpenLegal }: RegisterPr
       onSuccess();
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
-      if (code === 'auth/operation-not-allowed') {
+      console.error('Register error:', code || err);
+      if (
+        code === 'auth/operation-not-allowed' ||
+        code === 'auth/configuration-not-found'
+      ) {
         setError(
-          'El registro con correo aún no está habilitado en Firebase Console. Use Google o actívelo en Authentication → Sign-in method.'
+          'El registro con correo y contraseña aún no está activado en Firebase Console (Authentication → Sign-in method → Email/Password). Mientras tanto, usa «Registrarse con Google» abajo.'
         );
       } else if (code === 'auth/email-already-in-use') {
-        setError('Este correo ya tiene una cuenta registrada. Intente iniciar sesión.');
+        setError('Este correo ya tiene una cuenta registrada. Intenta iniciar sesión.');
+      } else if (code === 'auth/invalid-email') {
+        setError('El formato del correo electrónico no es válido.');
       } else if (code === 'auth/weak-password') {
-        setError('La contraseña es muy débil. Use al menos 8 caracteres con letras y números.');
+        setError('La contraseña es muy débil. Usa al menos 8 caracteres con letras y números.');
+      } else if (code === 'auth/network-request-failed') {
+        setError('No se pudo conectar con Firebase Auth. Revisa tu conexión e intenta nuevamente.');
+      } else if (code === 'auth/too-many-requests') {
+        setError('Demasiados intentos seguidos. Espera un minuto y vuelve a intentar.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError(
+          'Este dominio aún no está autorizado en Firebase Authentication (Settings → Authorized domains).'
+        );
+      } else if (
+        code.includes('api-key-not-valid') ||
+        code.includes('api-key-not-found')
+      ) {
+        setError(
+          'La clave API de Firebase del proyecto está deshabilitada o no existe en Google Cloud Console (API Key not found). Revisa Credentials / Project Settings en Firebase.'
+        );
       } else {
-        setError('No se pudo crear la cuenta. Intente nuevamente.');
+        setError(
+          `No se pudo crear la cuenta${code ? ` (${code})` : ''}. Intenta usar «Registrarse con Google».`
+        );
       }
     } finally {
       setLoading(false);
@@ -101,8 +124,22 @@ export function Register({ onSuccess, onSwitchToLogin, onOpenLegal }: RegisterPr
       onSuccess();
     } catch (err) {
       const code = (err as { code?: string })?.code ?? '';
-      if (code !== 'auth/popup-closed-by-user') {
-        setError('No se pudo completar el registro con Google.');
+      console.error('Google register error:', code || err);
+      if (code === 'auth/popup-blocked') {
+        setError('El navegador bloqueó la ventana de Google. Permite ventanas emergentes e intenta de nuevo.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError('Este dominio no está autorizado en Firebase Authentication para iniciar con Google.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setError('El proveedor Google no está habilitado en Firebase Authentication.');
+      } else if (
+        code.includes('api-key-not-valid') ||
+        code.includes('api-key-not-found')
+      ) {
+        setError(
+          'La clave API de Firebase del proyecto está deshabilitada o no existe en Google Cloud Console (API Key not found).'
+        );
+      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
+        setError(`No se pudo completar el registro con Google${code ? ` (${code})` : ''}.`);
       }
     } finally {
       setGoogleLoading(false);
@@ -238,7 +275,7 @@ export function Register({ onSuccess, onSwitchToLogin, onOpenLegal }: RegisterPr
                 type="text"
                 value={ifaSign}
                 onChange={(e) => setIfaSign(e.target.value)}
-                placeholder="Ej. Ogbe Roso"
+                placeholder="Ej. Baba Ejiogbe"
                 maxLength={80}
                 className="w-full min-h-[42px] px-3 rounded-2xl border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/40"
               />

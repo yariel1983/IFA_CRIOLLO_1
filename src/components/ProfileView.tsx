@@ -216,7 +216,7 @@ export function ProfileView({
               type="text"
               value={ifaSign}
               onChange={(e) => setIfaSign(e.target.value)}
-              placeholder="Ej. Ogbe Roso Untele"
+              placeholder="Ej. Baba Ejiogbe"
               maxLength={80}
               className="w-full min-h-[42px] px-3.5 rounded-2xl border border-line bg-surface text-sm text-ink focus:outline-none focus:ring-2 focus:ring-[#2E7D32]/40"
             />

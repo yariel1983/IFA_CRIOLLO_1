@@ -11,7 +11,7 @@ export function LegalTermsView() {
               Vigencia: 2026 · Todos los derechos reservados / All rights reserved
             </p>
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Términos, Privacidad y Cláusulas Legales — Ifá Reo Adashe
+              Términos, Privacidad y Cláusulas Legales — IFAREO ADASHE
             </h1>
           </div>
         </div>

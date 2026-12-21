@@ -95,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const inFlightUidRef = useRef<string | null>(null);
+  const isRegisteringRef = useRef(false);
 
   const loadOrCreateProfile = useCallback(async (firebaseUser: User) => {
     if (inFlightUidRef.current === firebaseUser.uid) return;
@@ -191,10 +192,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsub = onAuthStateChanged(auth, async (fbUser) => {
       setUser(fbUser);
       if (fbUser) {
-        try {
-          await loadOrCreateProfile(fbUser);
-        } catch {
-          // Mantiene sesión aunque la red falle temporalmente
+        if (!isRegisteringRef.current) {
+          try {
+            await loadOrCreateProfile(fbUser);
+          } catch {
+            // Mantiene sesión aunque la red falle temporalmente
+          }
         }
       } else {
         setProfile(null);
@@ -223,56 +226,66 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!payload.termsAccepted) {
       throw new Error('Debe aceptar los Términos, Condiciones y Política de Privacidad.');
     }
-    await setPersistence(auth, browserLocalPersistence);
-    const cred = await createUserWithEmailAndPassword(auth, payload.email.trim(), payload.password);
-    const safeName = payload.displayName.trim().slice(0, 100);
-    await updateProfile(cred.user, { displayName: safeName });
+
+    isRegisteringRef.current = true;
     try {
-      await sendEmailVerification(cred.user);
-    } catch {
-      // No bloquea el registro si el correo de verificación no está configurado
+      await setPersistence(auth, browserLocalPersistence);
+      const cred = await createUserWithEmailAndPassword(auth, payload.email.trim(), payload.password);
+      const safeName = payload.displayName.trim().slice(0, 100);
+      await updateProfile(cred.user, { displayName: safeName });
+      try {
+        await sendEmailVerification(cred.user);
+      } catch {
+        // No bloquea el registro si el correo de verificación no está configurado
+      }
+
+      const userRef = doc(db, 'users', cred.user.uid);
+      const userDoc = {
+        uid: cred.user.uid,
+        email: payload.email.trim().slice(0, 160),
+        displayName: safeName.length >= 2 ? safeName : 'Usuario',
+        role: payload.role,
+        ifaName: (payload.ifaName || '').trim().slice(0, 100),
+        ifaSign: (payload.ifaSign || '').trim().slice(0, 80),
+        yearsInIfa: 0,
+        photoUrl: '',
+        membershipTier: 'free' as MembershipTier,
+        isInitiated: payload.role === 'awo',
+        consultationPrice: 0,
+        suspended: false,
+        termsAccepted: true,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+
+      try {
+        const existingSnap = await getDoc(userRef);
+        if (!existingSnap.exists()) {
+          await setDoc(userRef, userDoc);
+        }
+      } catch (error) {
+        // Registra el detalle de Firestore pero no bloquea la sesión recién creada
+        console.error('No se pudo crear el perfil inicial en Firestore:', error);
+      }
+
+      setProfile({
+        uid: userDoc.uid,
+        email: userDoc.email,
+        displayName: userDoc.displayName,
+        role: userDoc.role,
+        ifaName: userDoc.ifaName,
+        ifaSign: userDoc.ifaSign,
+        yearsInIfa: 0,
+        photoUrl: '',
+        membershipTier: 'free',
+        isInitiated: userDoc.isInitiated,
+        consultationPrice: 0,
+        suspended: false,
+        termsAccepted: true,
+      });
+    } finally {
+      isRegisteringRef.current = false;
     }
-
-    const userRef = doc(db, 'users', cred.user.uid);
-    const userDoc = {
-      uid: cred.user.uid,
-      email: payload.email.trim().slice(0, 160),
-      displayName: safeName.length >= 2 ? safeName : 'Usuario',
-      role: payload.role,
-      ifaName: (payload.ifaName || '').trim().slice(0, 100),
-      ifaSign: (payload.ifaSign || '').trim().slice(0, 80),
-      yearsInIfa: 0,
-      photoUrl: '',
-      membershipTier: 'free' as MembershipTier,
-      isInitiated: payload.role === 'awo',
-      consultationPrice: 0,
-      suspended: false,
-      termsAccepted: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-
-    try {
-      await setDoc(userRef, userDoc);
-    } catch (error) {
-      handleFirestoreError(error, OperationType.CREATE, `users/${cred.user.uid}`);
-    }
-
-    setProfile({
-      uid: userDoc.uid,
-      email: userDoc.email,
-      displayName: userDoc.displayName,
-      role: userDoc.role,
-      ifaName: userDoc.ifaName,
-      ifaSign: userDoc.ifaSign,
-      yearsInIfa: 0,
-      photoUrl: '',
-      membershipTier: 'free',
-      isInitiated: userDoc.isInitiated,
-      consultationPrice: 0,
-      suspended: false,
-      termsAccepted: true,
-    });
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {

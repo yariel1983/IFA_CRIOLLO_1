@@ -85,7 +85,7 @@ export function LibretaView({
 
   const handleExportBackup = () => {
     const payload = {
-      app: 'Ifá Reo Adashe',
+      app: 'IFAREO ADASHE',
       exportedAt: new Date().toISOString(),
       bookmarkedOduIds,
       bookmarkedDocIds,

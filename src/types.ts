@@ -8,6 +8,7 @@ export type NotationMode = 'criollo' | 'clasico';
 
 export type ActiveTab =
   | 'ekuele'
+  | 'consulta'
   | 'odus'
   | 'patakis'
   | 'materiales'

@@ -7,9 +7,6 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
-  Crown,
-  Lock,
-  LogIn,
   Minus,
   Plus,
   Search,
@@ -30,8 +27,6 @@ import {
 import { OduMark } from './OduMark';
 import { MiniEkuele } from './MiniEkuele';
 import { AudioReadButton } from './AudioReadButton';
-import { AdBanner } from './AdBanner';
-import { useAuth } from '../context/AuthContext';
 
 interface OduReaderProps {
   odu: OduEntry;
@@ -83,11 +78,7 @@ export function OduReader({
   onOpenOdu,
   onSelectFromMiniEkuele,
   onLoadInEkuele,
-  onOpenMemberships,
-  onRequireLogin,
 }: OduReaderProps) {
-  const { user, hasProAccess, isAdmin } = useAuth();
-  const canViewEbo = hasProAccess || isAdmin;
   const officialMeta = useMemo(
     () => getOfficialMetaByPair(odu.rightIndex, odu.leftIndex),
     [odu.rightIndex, odu.leftIndex]
@@ -918,67 +909,23 @@ export function OduReader({
                 <h2 className="font-serif text-xl font-medium text-[#FBF5E6] mb-4">
                   Ebó y atenciones de estudio
                 </h2>
-                {canViewEbo ? (
-                  <>
-                    <ul className="space-y-2.5 text-[0.95em]">
-                      {odu.treatise.ebo.map((item, i) => (
-                        <li key={i}>— {item}</li>
+                <ul className="space-y-2.5 text-[0.95em]">
+                  {odu.treatise.ebo.map((item, i) => (
+                    <li key={i}>— {item}</li>
+                  ))}
+                </ul>
+                {odu.treatise.obras?.length ? (
+                  <div className="mt-5 pt-4 border-t border-[#D4A94E]/22">
+                    <h3 className="text-sm font-medium text-[#F2CE6B] mb-2">
+                      Obras y atenciones de estudio
+                    </h3>
+                    <ul className="space-y-2 text-[0.93em] text-[#EFE6CF]/90">
+                      {odu.treatise.obras.map((obra, i) => (
+                        <li key={i}>— {obra}</li>
                       ))}
                     </ul>
-                    {odu.treatise.obras?.length ? (
-                      <div className="mt-5 pt-4 border-t border-[#D4A94E]/22">
-                        <h3 className="text-sm font-medium text-[#F2CE6B] mb-2">
-                          Obras y atenciones de estudio
-                        </h3>
-                        <ul className="space-y-2 text-[0.93em] text-[#EFE6CF]/90">
-                          {odu.treatise.obras.map((obra, i) => (
-                            <li key={i}>— {obra}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </>
-                ) : (
-                  <div className="rounded-2xl border border-[#D4A94E]/45 bg-[#133522]/85 backdrop-blur-md p-5 space-y-3">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#FFD84D]/18 border border-[#FFD84D]/40 text-[#FFD84D] inline-flex items-center justify-center shrink-0">
-                        <Lock className="w-4 h-4" aria-hidden="true" />
-                      </div>
-                      <div className="space-y-1">
-                        <h3 className="font-serif text-base font-medium text-[#FBF5E6]">
-                          Obras y ebós reservados para iniciados o Membresía Pro
-                        </h3>
-                        <p className="text-xs text-[#D8CBB0] leading-relaxed">
-                          El Rezo, Nace, Refranes, Patakís y texto completo siguen abiertos para su
-                          estudio. Para consultar obras y ebós rituales, inicie sesión o active la
-                          Membresía Estudio Pro / Vitalicia (100% sin anuncios).
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {!user && onRequireLogin ? (
-                        <button
-                          type="button"
-                          onClick={onRequireLogin}
-                          className="min-h-[38px] px-4 rounded-xl bg-white/12 hover:bg-white/20 border border-white/25 text-xs font-semibold text-[#FFF9E6] inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Entrar</span>
-                        </button>
-                      ) : null}
-                      {onOpenMemberships ? (
-                        <button
-                          type="button"
-                          onClick={onOpenMemberships}
-                          className="min-h-[38px] px-4 rounded-xl bg-[#FFD84D] hover:bg-[#FFE600] text-[#2B4D27] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Crown className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>Ver Membresía Pro</span>
-                        </button>
-                      ) : null}
-                    </div>
                   </div>
-                )}
+                ) : null}
                 <p className="text-xs text-[#D8CBB0] mt-4 leading-relaxed">
                   Nota: las indicaciones de ebó se muestran con fines de lectura y estudio. Toda
                   ceremonia o consagración debe determinarse y realizarse con un babalawo consagrado.
@@ -1146,12 +1093,6 @@ export function OduReader({
             </span>
           </button>
         </nav>
-
-        <AdBanner
-          placement="bottom-reader"
-          variant="estera"
-          onUpgrade={onOpenMemberships ?? onBack}
-        />
       </article>
     </div>
   );

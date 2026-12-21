@@ -3,18 +3,13 @@ import {
   Bookmark,
   BookOpen,
   Camera,
-  Crown,
-  FolderOpen,
+  Gavel,
   LayoutGrid,
-  LogIn,
-  LogOut,
+  Maximize2,
+  Minimize2,
   Moon,
   ScrollText,
-  ShieldCheck,
   Sun,
-  Upload,
-  User,
-  Users,
 } from 'lucide-react';
 import {
   ActiveTab,
@@ -44,25 +39,17 @@ import {
   saveOduBookmarks,
   savePreferences,
 } from './utils/storage';
-import { useAuth } from './context/AuthContext';
 import { EkueleWorkspace } from './components/EkueleWorkspace';
 import { OduCatalog } from './components/OduCatalog';
 import { PatakisSearchAndFilter } from './components/PatakisSearchAndFilter';
-import { MaterialUploader } from './components/MaterialUploader';
-import { CommunityHub } from './components/CommunityHub';
-import { MembershipPlans } from './components/MembershipPlans';
 import { TreatiseLibrary } from './components/TreatiseLibrary';
 import { LibretaView } from './components/LibretaView';
 import { OduReader } from './components/OduReader';
 import { DocReader } from './components/DocReader';
-import { Login } from './components/Login';
-import { Register } from './components/Register';
-import { ProfileView } from './components/ProfileView';
-import { AdminPanel } from './components/AdminPanel';
 import { LegalTermsView } from './components/LegalTermsView';
 import { BotanicalLensModal } from './components/BotanicalLensModal';
-import { AdBanner } from './components/AdBanner';
-import { GoogleDriveSync } from './components/GoogleDriveSync';
+import { ConsultaTresSignos } from './components/ConsultaTresSignos';
+import appLogo from './assets/images/ifareo_adashe_logo.jpg';
 
 /** Icono compacto del ékuele: 2 columnas paralelas de 4 círculos unidas por un arco. */
 function EkueleTabIcon({ active }: { active: boolean }) {
@@ -98,16 +85,53 @@ function EkueleTabIcon({ active }: { active: boolean }) {
   );
 }
 
+/** Icono compacto de 3 marcas para la pestaña Consulta. */
+function ConsultaTabIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect
+        x="3.5"
+        y="4.5"
+        width="4.2"
+        height="15"
+        rx="1.8"
+        fill={active ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <rect
+        x="9.9"
+        y="4.5"
+        width="4.2"
+        height="15"
+        rx="1.8"
+        fill={active ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <rect
+        x="16.3"
+        y="4.5"
+        width="4.2"
+        height="15"
+        rx="1.8"
+        fill={active ? 'currentColor' : 'none'}
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
+
 export default function App() {
-  const { user, profile, isAdmin, logout } = useAuth();
   const [prefs, setPrefs] = useState<AppPreferences>(() => loadPreferences());
   const [activeTab, setActiveTab] = useState<ActiveTab>('ekuele');
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [showLensModal, setShowLensModal] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Inicia en Ogbe Roso (0-4) o signo seleccionado
+  // Inicia por defecto en Baba Ejiogbe (I I / I I en ambas patas)
   const [rightBits, setRightBits] = useState<LegBits>([1, 1, 1, 1]);
-  const [leftBits, setLeftBits] = useState<LegBits>([1, 1, 0, 0]);
+  const [leftBits, setLeftBits] = useState<LegBits>([1, 1, 1, 1]);
   const [castKey, setCastKey] = useState(0);
   const [isCasting, setIsCasting] = useState(false);
 
@@ -136,11 +160,28 @@ export default function App() {
   }, [prefs]);
 
   useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
       if (castTimerRef.current) window.clearTimeout(castTimerRef.current);
     };
   }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      showToast('Pantalla completa no disponible en este navegador');
+    }
+  }, [showToast]);
 
   const updatePrefs = useCallback((patch: Partial<AppPreferences>) => {
     setPrefs((prev) => ({ ...prev, ...patch }));
@@ -386,11 +427,6 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
 
-  const openLogin = () => {
-    setAuthMode('login');
-    switchTab('perfil');
-  };
-
   // Vista de lector completo de Odu
   if (activeOdu) {
     return (
@@ -403,10 +439,7 @@ export default function App() {
           fontScale={prefs.fontScale}
           isBookmarked={oduBookmarks.includes(activeOdu.id)}
           note={notes[activeOdu.id] ?? ''}
-          onBack={() => {
-            setActiveOduId(null);
-            setActiveTab('ekuele');
-          }}
+          onBack={() => setActiveOduId(null)}
           onToggleBookmark={() => handleToggleOduBookmark(activeOdu.id)}
           onChangeFontScale={(fontScale) => updatePrefs({ fontScale })}
           onSaveNote={(text) => handleSaveNote(activeOdu.id, text)}
@@ -417,8 +450,6 @@ export default function App() {
             setActiveOduId(odu.id);
           }}
           onLoadInEkuele={handleLoadOduInEkuele}
-          onOpenMemberships={() => switchTab('membresias')}
-          onRequireLogin={openLogin}
         />
         {toast ? (
           <div
@@ -442,10 +473,7 @@ export default function App() {
           notation={prefs.notation}
           fontScale={prefs.fontScale}
           isBookmarked={docBookmarks.includes(activeDoc.id)}
-          onBack={() => {
-            setActiveDocId(null);
-            setActiveTab('ekuele');
-          }}
+          onBack={() => setActiveDocId(null)}
           onToggleBookmark={() => handleToggleDocBookmark(activeDoc.id)}
           onChangeFontScale={(fontScale) => updatePrefs({ fontScale })}
           onDeleteCustomDoc={activeDoc.isCustom ? handleDeleteCustomDoc : undefined}
@@ -469,33 +497,40 @@ export default function App() {
 
   const desktopNav: { id: ActiveTab; label: string }[] = [
     { id: 'ekuele', label: 'Ékuele' },
+    { id: 'consulta', label: 'Consulta' },
     { id: 'odus', label: '256 Odus' },
     { id: 'patakis', label: 'Patakís' },
-    { id: 'materiales', label: 'Biblioteca' },
-    { id: 'drive', label: 'Drive' },
-    { id: 'comunidad', label: 'Comunidad' },
-    { id: 'membresias', label: 'Membresías' },
+    { id: 'tratados', label: 'Tratados' },
+    { id: 'libreta', label: 'Mi Libreta' },
   ];
 
   const mobileNav: { id: ActiveTab; label: string }[] = [
     { id: 'ekuele', label: 'Ékuele' },
+    { id: 'consulta', label: 'Consulta' },
     { id: 'odus', label: 'Odus' },
     { id: 'patakis', label: 'Patakís' },
-    { id: 'materiales', label: 'Libros' },
-    { id: 'perfil', label: user ? 'Perfil' : 'Entrar' },
   ];
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-canvas ifa-app-bg text-ink">
-      {/* Menú superior fijo verde translúcido glassmorphism (sticky top-0 z-50) */}
+      {/* Menú superior fijo verde translúcido glassmorphism */}
       <header className="sticky top-0 z-50 glass-nav text-[#FFF9E6]">
         <div className="max-w-6xl mx-auto h-14 px-3 sm:px-6 flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => switchTab('ekuele')}
-            className="font-serif text-[18px] sm:text-[21px] font-semibold tracking-tight text-[#FFD84D] whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2.5 shrink-0 cursor-pointer group"
           >
-            Ifá Reo Adashe
+            <span className="w-9 h-9 rounded-xl overflow-hidden border border-[#FFD84D]/60 bg-[#063B20] shrink-0 shadow-sm block">
+              <img
+                src={appLogo}
+                alt="Logo IFAREO ADASHE"
+                className="w-full h-full object-cover object-center scale-[1.28]"
+              />
+            </span>
+            <span className="font-serif text-[17px] sm:text-[20px] font-semibold tracking-wide text-[#FFD84D] whitespace-nowrap">
+              IFAREO ADASHE
+            </span>
           </button>
 
           <nav
@@ -535,6 +570,21 @@ export default function App() {
 
             <button
               type="button"
+              onClick={toggleFullscreen}
+              title={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+              aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+              aria-pressed={isFullscreen}
+              className="min-h-[36px] min-w-[36px] rounded-xl bg-white/12 hover:bg-white/22 text-[#FFF9E6] inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Maximize2 className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={toggleTheme}
               aria-label={prefs.theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               className="min-h-[36px] min-w-[36px] rounded-xl bg-white/12 hover:bg-white/22 text-[#FFF9E6] inline-flex items-center justify-center transition-colors cursor-pointer"
@@ -545,58 +595,15 @@ export default function App() {
                 <Moon className="w-4 h-4" aria-hidden="true" />
               )}
             </button>
-
-            {user ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => switchTab('perfil')}
-                  className="hidden sm:inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold text-[#FFF9E6] cursor-pointer"
-                >
-                  <User className="w-3.5 h-3.5 text-[#FFD84D]" />
-                  <span className="max-w-[110px] truncate">
-                    {profile?.displayName || 'Perfil'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await logout();
-                    showToast('Sesión cerrada');
-                    if (activeTab === 'admin') switchTab('ekuele');
-                  }}
-                  title="Cerrar sesión"
-                  aria-label="Cerrar sesión"
-                  className="min-h-[36px] px-2.5 sm:px-3 rounded-xl bg-[#FFD84D] hover:bg-[#FFE600] text-[#2B4D27] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden md:inline">Cerrar Sesión</span>
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={openLogin}
-                className="min-h-[36px] px-3 rounded-xl bg-[#FFD84D] hover:bg-[#FFE600] text-[#2B4D27] text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-              >
-                <LogIn className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Entrar</span>
-              </button>
-            )}
           </div>
         </div>
 
-        {/* Accesos rápidos compactos en móvil */}
+        {/* Accesos secundarios compactos en móvil */}
         <div className="lg:hidden px-3 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
           {(
             [
-              { id: 'drive', label: 'Drive' },
-              { id: 'comunidad', label: 'Comunidad' },
-              { id: 'membresias', label: 'Membresías' },
               { id: 'tratados', label: 'Tratados' },
               { id: 'libreta', label: 'Mi Libreta' },
-              ...(isAdmin ? [{ id: 'admin' as ActiveTab, label: 'Admin' }] : []),
-              { id: 'legal', label: 'Legal' },
             ] as { id: ActiveTab; label: string }[]
           ).map((item) => (
             <button
@@ -615,99 +622,57 @@ export default function App() {
         </div>
       </header>
 
-      {/* Saludo personalizado compacto (sin empujar el ékuele fuera del viewport) */}
-      {user && profile && activeTab === 'ekuele' ? (
-        <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <p className="text-ink font-medium">
-            Bienvenido, <strong>{profile.displayName}</strong>
-            {profile.ifaName ? ` (${profile.ifaName})` : ''}
-            {profile.ifaSign ? ` · Signo: ${profile.ifaSign}` : ''}
-          </p>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => switchTab('materiales')}
-              className="text-[#1A6F5D] dark:text-[#FFD84D] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Upload className="w-3.5 h-3.5" /> Subir libros / mates
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTab('membresias')}
-              className="text-[#1A6F5D] dark:text-[#FFD84D] font-semibold hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Crown className="w-3.5 h-3.5" /> Membresía
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       {/* Contenido principal */}
       <main className="flex-1 pb-[74px] lg:pb-0">
         {activeTab === 'ekuele' ? (
-          <EkueleWorkspace
-            rightBits={rightBits}
-            leftBits={leftBits}
-            currentOdu={currentOdu}
-            prefs={prefs}
-            castKey={castKey}
-            isCasting={isCasting}
-            isBookmarked={oduBookmarks.includes(currentOdu.id)}
-            personalNote={notes[currentOdu.id] ?? ''}
-            onToggleShell={handleToggleShell}
-            onSetLegMeyi={handleSetLegMeyi}
-            onCast={handleCastSelected}
-            onCastRandom={handleCastRandom}
-            onSwapLegs={handleSwapLegs}
-            onFlipAll={handleFlipAll}
-            onResetEyiogbe={handleResetEyiogbe}
-            onUpdatePrefs={updatePrefs}
-            onToggleBookmark={handleToggleOduBookmark}
-            onOpenOduReader={(id) => setActiveOduId(id)}
-            onLoadOdu={handleLoadOduInEkuele}
-            onSaveReading={handleSaveReading}
+          <div id="ekuele-inicio" className="scroll-mt-16">
+            <EkueleWorkspace
+              rightBits={rightBits}
+              leftBits={leftBits}
+              currentOdu={currentOdu}
+              prefs={prefs}
+              castKey={castKey}
+              isCasting={isCasting}
+              isBookmarked={oduBookmarks.includes(currentOdu.id)}
+              personalNote={notes[currentOdu.id] ?? ''}
+              onToggleShell={handleToggleShell}
+              onSetLegMeyi={handleSetLegMeyi}
+              onCast={handleCastSelected}
+              onCastRandom={handleCastRandom}
+              onSwapLegs={handleSwapLegs}
+              onFlipAll={handleFlipAll}
+              onResetEyiogbe={handleResetEyiogbe}
+              onUpdatePrefs={updatePrefs}
+              onToggleBookmark={handleToggleOduBookmark}
+              onOpenOduReader={(id) => setActiveOduId(id)}
+              onLoadOdu={handleLoadOduInEkuele}
+              onSaveReading={handleSaveReading}
+            />
+          </div>
+        ) : null}
+
+        {activeTab === 'consulta' ? (
+          <ConsultaTresSignos
+            notation={prefs.notation}
+            showMarks={prefs.showShellMarks}
+            soundEnabled={prefs.soundEnabled}
+            currentEkueleOduId={currentOdu.id}
+            onOpenOdu={(id) => setActiveOduId(id)}
+            onNotify={showToast}
           />
         ) : null}
 
         {activeTab === 'odus' ? (
-          <>
-            <OduCatalog
-              notation={prefs.notation}
-              notes={notes}
-              onOpenOdu={(id) => setActiveOduId(id)}
-              onLoadInEkuele={handleLoadOduInEkuele}
-            />
-            <AdBanner placement="catalog" onUpgrade={() => switchTab('membresias')} />
-          </>
+          <OduCatalog
+            notation={prefs.notation}
+            notes={notes}
+            onOpenOdu={(id) => setActiveOduId(id)}
+            onLoadInEkuele={handleLoadOduInEkuele}
+          />
         ) : null}
 
         {activeTab === 'patakis' ? (
-          <>
-            <PatakisSearchAndFilter onOpenOdu={(id) => setActiveOduId(id)} />
-            <AdBanner placement="patakis" onUpgrade={() => switchTab('membresias')} />
-          </>
-        ) : null}
-
-        {activeTab === 'materiales' ? (
-          <MaterialUploader
-            onRequireLogin={openLogin}
-            onOpenMemberships={() => switchTab('membresias')}
-            onUploadComplete={() => showToast('Material publicado en Biblioteca')}
-          />
-        ) : null}
-
-        {activeTab === 'comunidad' ? (
-          <>
-            <CommunityHub onRequireLogin={openLogin} />
-            <AdBanner placement="directory" onUpgrade={() => switchTab('membresias')} />
-          </>
-        ) : null}
-
-        {activeTab === 'membresias' ? (
-          <MembershipPlans
-            onRequireLogin={openLogin}
-            onOpenLegal={() => switchTab('legal')}
-          />
+          <PatakisSearchAndFilter onOpenOdu={(id) => setActiveOduId(id)} />
         ) : null}
 
         {activeTab === 'tratados' ? (
@@ -716,16 +681,6 @@ export default function App() {
             customDocs={customDocs}
             onOpenDoc={(id) => setActiveDocId(id)}
             onAddCustomDoc={handleAddCustomDoc}
-          />
-        ) : null}
-
-        {activeTab === 'drive' ? (
-          <GoogleDriveSync
-            onImportDoc={(doc) => {
-              handleAddCustomDoc(doc);
-              showToast('Documento importado desde Google Drive');
-            }}
-            onOpenDoc={(id) => setActiveDocId(id)}
           />
         ) : null}
 
@@ -746,49 +701,14 @@ export default function App() {
           />
         ) : null}
 
-        {activeTab === 'perfil' ? (
-          user ? (
-            <ProfileView
-              onOpenMemberships={() => switchTab('membresias')}
-              onOpenAdmin={() => switchTab('admin')}
-              onOpenLegal={() => switchTab('legal')}
-              onLogoutDone={() => {
-                showToast('Sesión cerrada');
-                switchTab('ekuele');
-              }}
-            />
-          ) : authMode === 'login' ? (
-            <Login
-              onSuccess={() => {
-                showToast('Bienvenido a Ifá Reo Adashe');
-                switchTab('ekuele');
-              }}
-              onSwitchToRegister={() => setAuthMode('register')}
-              onOpenLegal={() => switchTab('legal')}
-            />
-          ) : (
-            <Register
-              onSuccess={() => {
-                showToast('Cuenta creada en Ifá Reo Adashe');
-                switchTab('perfil');
-              }}
-              onSwitchToLogin={() => setAuthMode('login')}
-              onOpenLegal={() => switchTab('legal')}
-            />
-          )
-        ) : null}
-
-        {activeTab === 'admin' ? <AdminPanel /> : null}
-
         {activeTab === 'legal' ? <LegalTermsView /> : null}
       </main>
 
-      {/* Pie discreto con enlaces secundarios y derechos 2026 */}
+      {/* Pie discreto con enlaces secundarios y martillo de juez oculto */}
       <footer className="hidden lg:block border-t border-line bg-surface/65 backdrop-blur-md">
         <div className="max-w-6xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
           <p>
-            © 2026 <strong>Ifá Reo Adashe</strong> (antes Ifá Criollo). Todos los derechos
-            reservados / All rights reserved.
+            © 2026 <strong>IFAREO ADASHE</strong>. Todos los derechos reservados.
           </p>
           <div className="flex items-center gap-4">
             <button
@@ -796,50 +716,33 @@ export default function App() {
               onClick={() => switchTab('tratados')}
               className="hover:text-ink inline-flex items-center gap-1 cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5" /> Tratados
-            </button>
-            <button
-              type="button"
-              onClick={() => switchTab('drive')}
-              className="hover:text-ink inline-flex items-center gap-1 cursor-pointer"
-            >
-              <FolderOpen className="w-3.5 h-3.5" /> Drive
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" /> Tratados
             </button>
             <button
               type="button"
               onClick={() => switchTab('libreta')}
               className="hover:text-ink inline-flex items-center gap-1 cursor-pointer"
             >
-              <Bookmark className="w-3.5 h-3.5" /> Mi Libreta
+              <Bookmark className="w-3.5 h-3.5" aria-hidden="true" /> Mi Libreta
             </button>
-            <button
-              type="button"
-              onClick={() => switchTab('comunidad')}
-              className="hover:text-ink inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Users className="w-3.5 h-3.5" /> Directorio
-            </button>
-            {isAdmin ? (
-              <button
-                type="button"
-                onClick={() => switchTab('admin')}
-                className="text-[#1A6F5D] dark:text-[#FFD84D] font-semibold inline-flex items-center gap-1 cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" /> Admin
-              </button>
-            ) : null}
             <button
               type="button"
               onClick={() => switchTab('legal')}
-              className="hover:text-ink underline cursor-pointer"
+              aria-label="Aviso legal"
+              title=" "
+              className={`p-1 rounded-lg transition-opacity cursor-pointer ${
+                activeTab === 'legal'
+                  ? 'opacity-70 text-[#FFD84D]'
+                  : 'opacity-25 hover:opacity-75 text-muted'
+              }`}
             >
-              Términos / DMCA (2026)
+              <Gavel className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
       </footer>
 
-      {/* Barra inferior móvil fija */}
+      {/* Barra inferior móvil fija: en la 5.ª posición (donde estaba Entrar) va el martillo oculto */}
       <nav
         aria-label="Navegación móvil"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass-nav text-[#FFF9E6] pb-safe"
@@ -858,17 +761,12 @@ export default function App() {
                 }`}
               >
                 {item.id === 'ekuele' ? <EkueleTabIcon active={active} /> : null}
+                {item.id === 'consulta' ? <ConsultaTabIcon active={active} /> : null}
                 {item.id === 'odus' ? (
                   <LayoutGrid className="w-[19px] h-[19px]" strokeWidth={active ? 2.1 : 1.6} />
                 ) : null}
                 {item.id === 'patakis' ? (
                   <ScrollText className="w-[19px] h-[19px]" strokeWidth={active ? 2.1 : 1.6} />
-                ) : null}
-                {item.id === 'materiales' ? (
-                  <Upload className="w-[19px] h-[19px]" strokeWidth={active ? 2.1 : 1.6} />
-                ) : null}
-                {item.id === 'perfil' ? (
-                  <User className="w-[19px] h-[19px]" strokeWidth={active ? 2.1 : 1.6} />
                 ) : null}
                 <span
                   className={`text-[10.5px] leading-none whitespace-nowrap ${
@@ -880,6 +778,21 @@ export default function App() {
               </button>
             );
           })}
+
+          {/* Icono de martillo de juez muy discreto, sin texto, en la esquina inferior derecha */}
+          <button
+            type="button"
+            onClick={() => switchTab('legal')}
+            aria-label="Aviso legal"
+            aria-current={activeTab === 'legal' ? 'page' : undefined}
+            className={`min-h-[48px] h-full flex items-center justify-center transition-opacity cursor-pointer ${
+              activeTab === 'legal'
+                ? 'opacity-80 text-[#FFD84D]'
+                : 'opacity-25 hover:opacity-75 text-[#FFF9E6]'
+            }`}
+          >
+            <Gavel className="w-4 h-4" strokeWidth={1.6} aria-hidden="true" />
+          </button>
         </div>
       </nav>
 

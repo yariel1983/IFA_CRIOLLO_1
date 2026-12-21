@@ -2,6 +2,7 @@ import { Crown, Megaphone, X } from 'lucide-react';
 import { useState } from 'react';
 import appConfig from '../config/appConfig.json';
 import { useAuth } from '../context/AuthContext';
+import { isOwnerDevPreview } from '../lib/preview';
 
 export type AdBannerPlacement = 'bottom-reader' | 'directory' | 'catalog' | 'patakis';
 
@@ -26,9 +27,15 @@ export function AdBanner({
   const { hasProAccess, isAdmin } = useAuth();
   const [dismissed, setDismissed] = useState(false);
 
-  // Nunca mostrar publicidad a usuarios Pro, Vitalicia ni Administradores,
-  // ni si la bandera admobBannersEnabled está desactivada.
-  if (!appConfig.admobBannersEnabled || hasProAccess || isAdmin || dismissed) {
+  // Nunca mostrar publicidad a usuarios Pro, Vitalicia, Administradores,
+  // en la vista previa privada del propietario (`ais-dev-*`), ni si la bandera está desactivada.
+  if (
+    !appConfig.admobBannersEnabled ||
+    hasProAccess ||
+    isAdmin ||
+    isOwnerDevPreview() ||
+    dismissed
+  ) {
     return null;
   }
 
